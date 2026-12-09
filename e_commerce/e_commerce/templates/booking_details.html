@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking Details | Showcase{% endblock %}
+
+{% block content %}
+
+<section class="section">
+    <div class="container">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold">Booking Details</h2>
+                <p class="text-muted">Booking #{{ booking.id }}</p>
+            </div>
+
+            <a href="{% url 'admin_dashboard' %}"
+               class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <!-- Customer Information -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="fw-bold mb-0">Customer Information</h5>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <strong>Full Name</strong>
+                        <p>{{ booking.name }}</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <strong>Email Address</strong>
+                        <p>{{ booking.email }}</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <strong>Phone Number</strong>
+                        <p>{{ booking.phone }}</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <strong>Booking Date</strong>
+                        <p>{{ booking.created_at|date:"d M Y, H:i" }}</p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Booking Information -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="fw-bold mb-0">Booking Information</h5>
+            </div>
+
+            <div class="card-body">
+
+                <p>
+                    <strong>Box Type:</strong>
+                    {{ booking.get_box_type_display }}
+                </p>
+
+                <p>
+                    <strong>Timeline:</strong>
+                    {{ booking.timeline }}
+                </p>
+
+                <p>
+                    <strong>Booking Amount:</strong>
+                    KSh {{ booking.price|floatformat:2 }}
+                </p>
+
+                <p>
+                    <strong>Customer Message:</strong>
+                </p>
+
+                <div class="alert alert-light border">
+                    {{ booking.message|default:"No message provided."|linebreaksbr }}
+                </div>
+
+            </div>
+        </div>
+        <!-- Booking Tracking -->
+        <div class="card border-0 shadow-sm mb-4">
+
+            <div class="card-header bg-white">
+                <h5 class="fw-bold mb-0">Booking Progress</h5>
+            </div>
+
+            <div class="card-body">
+
+                <p>
+                    Current Status:
+
+                    <span class="badge bg-primary">
+                        {{ booking.tracking.get_status_display }}
+                    </span>
+                </p>
+
+                <form method="POST"
+                    action="{% url 'update_booking_status' booking.id %}">
+
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            Update Booking Status
+                        </label>
+
+                        <select name="status" class="form-select" required>
+
+                            {% for value, label in status_choices %}
+                            <option value="{{ value }}"
+                                {% if booking.tracking.status == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-arrow-repeat"></i>
+                        Update Status
+                    </button>
+
+                </form>
+
+            </div>
+        </div>
+        <!-- Payment History -->
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-header bg-white">
+                <h5 class="fw-bold mb-0">Payment History</h5>
+            </div>
+
+            <div class="card-body">
+
+                <div class="table-responsive">
+                    <table class="table table-hover">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Phone Number</th>
+                                <th>Amount</th>
+                                <th>Receipt Number</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for payment in payments %}
+
+                            <tr>
+                                <td>{{ payment.phone_number }}</td>
+
+                                <td>
+                                    KSh {{ payment.amount|floatformat:2 }}
+                                </td>
+
+                                <td>
+                                    {{ payment.mpesa_receipt_number|default:"Not available" }}
+                                </td>
+
+                                <td>
+                                    {% if payment.status == 'SUCCESS' %}
+                                        <span class="badge bg-success">Successful</span>
+                                    {% elif payment.status == 'PENDING' %}
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Failed</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ payment.created_at|date:"d M Y, H:i" }}
+                                </td>
+                            </tr>
+
+                            {% empty %}
+
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">
+                                    No payment records found.
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

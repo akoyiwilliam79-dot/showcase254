@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}Track Booking | Showcase{% endblock %}
+
+{% block content %}
+
+<section class="section">
+    <div class="container">
+
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Track Your Booking</h2>
+            <p class="text-muted">
+                Enter your booking reference and phone number
+                to check your booking progress.
+            </p>
+        </div>
+
+        <div class="row justify-content-center">
+
+            <div class="col-lg-7">
+
+                <!-- Tracking Form -->
+                <div class="card border-0 shadow-sm mb-4">
+
+                    <div class="card-body p-4">
+
+                        <h5 class="fw-bold mb-4">
+                            Booking Information
+                        </h5>
+
+                        {% if error %}
+                        <div class="alert alert-danger">
+                            {{ error }}
+                        </div>
+                        {% endif %}
+
+                        <form method="POST">
+
+                            {% csrf_token %}
+
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Booking Reference Number
+                                </label>
+
+                                <input
+                                    type="number"
+                                    name="booking_id"
+                                    class="form-control"
+                                    placeholder="e.g. 8"
+                                    value="{{ request.POST.booking_id }}"
+                                    required
+                                >
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label">
+                                    Phone Number
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="phone"
+                                    class="form-control"
+                                    placeholder="Enter your booking phone number"
+                                    value="{{ request.POST.phone }}"
+                                    required
+                                >
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i>
+                                Track Booking
+                            </button>
+
+                        </form>
+
+                    </div>
+                </div>
+
+                <!-- Tracking Results -->
+                {% if booking and tracking %}
+
+                <div class="card border-0 shadow-sm">
+
+                    <div class="card-header bg-white p-3">
+                        <h5 class="fw-bold mb-0">
+                            Booking Progress
+                        </h5>
+                    </div>
+
+                    <div class="card-body p-4">
+
+                        <div class="mb-4">
+                            <small class="text-muted">
+                                Booking Reference
+                            </small>
+
+                            <h4 class="fw-bold">
+                                #{{ booking.id }}
+                            </h4>
+                        </div>
+
+                        <div class="mb-3">
+                            <strong>Customer:</strong>
+                            {{ booking.name }}
+                        </div>
+
+                        <div class="mb-3">
+                            <strong>Box Type:</strong>
+                            {{ booking.get_box_type_display }}
+                        </div>
+
+                        <div class="mb-3">
+                            <strong>Booking Date:</strong>
+                            {{ booking.created_at|date:"d M Y" }}
+                        </div>
+
+                        <hr>
+
+                        <h6 class="fw-bold mb-3">
+                            Current Status
+                        </h6>
+
+                        {% if tracking.status == 'AWAITING_PAYMENT' %}
+                            <span class="badge bg-warning text-dark p-2">
+                                Awaiting Payment
+                            </span>
+
+                        {% elif tracking.status == 'CONFIRMED' %}
+                            <span class="badge bg-success p-2">
+                                Confirmed
+                            </span>
+
+                        {% elif tracking.status == 'PROCESSING' %}
+                            <span class="badge bg-info text-dark p-2">
+                                Processing
+                            </span>
+
+                        {% elif tracking.status == 'DISPATCHED' %}
+                            <span class="badge bg-primary p-2">
+                                Dispatched
+                            </span>
+
+                        {% elif tracking.status == 'DELIVERED' %}
+                            <span class="badge bg-success p-2">
+                                Delivered
+                            </span>
+
+                        {% elif tracking.status == 'CANCELLED' %}
+                            <span class="badge bg-danger p-2">
+                                Cancelled
+                            </span>
+                        {% endif %}
+
+                        <p class="text-muted mt-3 mb-0">
+                            Last updated:
+                            {{ tracking.updated_at|date:"d M Y, H:i" }}
+                        </p>
+
+                    </div>
+                </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

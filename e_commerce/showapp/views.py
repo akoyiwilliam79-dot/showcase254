@@ -7,7 +7,8 @@ import json
 
 from .models import *
 from .mpesa import stk_push
-
+from django.contrib.admin.views.decorators import staff_member_required
+from django.db.models import Sum, Count, Q
 
 def starter_page(request):
 
@@ -27,6 +28,10 @@ def starter_page(request):
             box_type=box_type,
             timeline=timeline,
             message=message
+        )
+        BookingTracking.objects.create(
+            booking=booking,
+            status='AWAITING_PAYMENT'   
         )
 
         messages.success(
@@ -145,6 +150,14 @@ def mpesa_callback(request):
                 )
 
                 payment.result_description = 'Payment successful'
+                tracking, created = BookingTracking.objects.get_or_create(
+                    booking=payment.booking,
+                    defaults={'status': 'CONFIRMED'}
+                )
+
+                if not created and tracking.status == 'AWAITING_PAYMENT':
+                    tracking.status = 'CONFIRMED'
+                    tracking.save()
 
             else:
 
@@ -187,4 +200,133 @@ def payment_status(request, payment_id):
         'status': payment.status,
         'receipt': payment.mpesa_receipt_number or '',
         'description': payment.result_description or '',
+    })
+
+
+@staff_member_required(login_url='/admin/login/')
+def admin_dashboard(request):
+
+    search_query = request.GET.get('search', '')
+
+    bookings = Booking.objects.prefetch_related('payments').order_by('-created_at')
+
+    # Search bookings
+    if search_query:
+        bookings = bookings.filter(
+            Q(name__icontains=search_query) |
+            Q(email__icontains=search_query) |
+            Q(phone__icontains=search_query)
+        ).distinct()
+
+    # Dashboard statistics
+    total_bookings = Booking.objects.count()
+
+    successful_payments = Payment.objects.filter(status='SUCCESS')
+
+    total_revenue = successful_payments.aggregate(
+        total=Sum('amount')
+    )['total'] or 0
+
+    successful_count = successful_payments.count()
+
+    pending_payments = Payment.objects.filter(status='PENDING').count()
+
+    failed_payments = Payment.objects.filter(status='FAILED').count()
+
+    context = {
+        'total_bookings': total_bookings,
+        'total_revenue': total_revenue,
+        'successful_count': successful_count,
+        'pending_payments': pending_payments,
+        'failed_payments': failed_payments,
+        'bookings': bookings[:20],
+        'search_query': search_query,
+    }
+
+    return render(request, 'admin_dashboard.html', context)
+
+
+
+@staff_member_required(login_url='/admin/login/')
+def booking_details(request, booking_id):
+    booking = get_object_or_404(Booking, id=booking_id)
+
+    payments = booking.payments.all().order_by('-created_at')
+
+    context = {
+        'booking': booking,
+        'payments': payments,
+        'status_choices': BookingTracking.STATUS_CHOICES,
+    }
+
+    return render(request, 'booking_details.html', context)
+
+
+@staff_member_required(login_url='/admin/login/')
+def update_booking_status(request, booking_id):
+
+    booking = get_object_or_404(Booking, id=booking_id)
+
+    tracking, created = BookingTracking.objects.get_or_create(
+        booking=booking
+    )
+
+    if request.method == 'POST':
+
+        new_status = request.POST.get('status')
+
+        valid_statuses = dict(BookingTracking.STATUS_CHOICES)
+
+        if new_status in valid_statuses:
+
+            tracking.status = new_status
+            tracking.save()
+
+            messages.success(
+                request,
+                'Booking status updated successfully!'
+            )
+
+        else:
+            messages.error(request, 'Invalid booking status.')
+
+    return redirect('booking_details', booking_id=booking.id)
+
+
+def track_booking(request):
+
+    booking = None
+    tracking = None
+    error = None
+
+    if request.method == 'POST':
+
+        booking_id = request.POST.get('booking_id', '').strip()
+        phone = request.POST.get('phone', '').strip()
+
+        if not booking_id.isdigit():
+            error = "Please enter a valid booking reference number."
+
+        else:
+            booking = Booking.objects.filter(
+                id=booking_id,
+                phone=phone
+            ).first()
+
+            if booking:
+                tracking = BookingTracking.objects.filter(
+                    booking=booking
+                ).first()
+
+                if not tracking:
+                    error = "Tracking information is not yet available."
+                    booking = None
+
+            else:
+                error = "No booking found. Check your reference number and phone number."
+
+    return render(request, 'track_booking.html', {
+        'booking': booking,
+        'tracking': tracking,
+        'error': error,
     })

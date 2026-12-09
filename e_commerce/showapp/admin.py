@@ -47,4 +47,9 @@ class PaymentAdmin(admin.ModelAdmin):
         'mpesa_receipt_number'
     )
 
+@admin.register(BookingTracking)
+class BookingTrackingAdmin(admin.ModelAdmin):
+    list_display = ('booking', 'status', 'updated_at')
+    list_filter = ('status',)
+    search_fields = ('booking__name', 'booking__phone')
     

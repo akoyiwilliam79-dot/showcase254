@@ -123,3 +123,32 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class BookingTracking(models.Model):
+
+    STATUS_CHOICES = [
+        ('AWAITING_PAYMENT', 'Awaiting Payment'),
+        ('CONFIRMED', 'Confirmed'),
+        ('PROCESSING', 'Processing'),
+        ('DISPATCHED', 'Dispatched'),
+        ('DELIVERED', 'Delivered'),
+        ('CANCELLED', 'Cancelled'),
+    ]
+
+    booking = models.OneToOneField(
+        Booking,
+        on_delete=models.CASCADE,
+        related_name='tracking'
+    )
+
+    status = models.CharField(
+        max_length=30,
+        choices=STATUS_CHOICES,
+        default='AWAITING_PAYMENT'
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Booking #{self.booking.id} - {self.get_status_display()}"

@@ -80,34 +80,39 @@
 
       <nav id="navmenu" class="navmenu">
         <ul>
-          <li><a href="#hero" class="active">Home</a></li>
-          <li><a href="#formats">Setups</a></li>
-          <li><a href="#how-it-works">How it works</a></li>
-          <li><a href="#gallery">Gallery</a></li>
-          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="{% url 'starter_page' %}#hero" class="active">Home</a></li>
+          <li><a href="{% url 'starter_page' %}#formats">Setups</a></li>
+          <li><a href="{% url 'starter_page' %}#how-it-works">How it works</a></li>
+          <li><a href="{% url 'starter_page' %}#gallery">Gallery</a></li>
+          <li><a href="{% url 'starter_page' %}#pricing">Pricing</a></li>
+          <li>
+          <a href="{% url 'track_booking' %}">
+              Track Booking
+          </a>
+          </li>
           <li class="dropdown"><a href="#"><span>Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
             <ul>
-              <li><a href="#">Dropdown 1</a></li>
-              <li class="dropdown"><a href="#"><span>Deep Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+              <li><a href="{% url 'starter_page' %}#dropdown-1">Dropdown 1</a></li>
+              <li class="dropdown"><a href="{% url 'starter_page' %}#deep-dropdown"><span>Deep Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
                 <ul>
-                  <li><a href="#">Deep Dropdown 1</a></li>
-                  <li><a href="#">Deep Dropdown 2</a></li>
-                  <li><a href="#">Deep Dropdown 3</a></li>
-                  <li><a href="#">Deep Dropdown 4</a></li>
-                  <li><a href="#">Deep Dropdown 5</a></li>
+                  <li><a href="{% url 'starter_page' %}#deep-dropdown-1">Deep Dropdown 1</a></li>
+                  <li><a href="{% url 'starter_page' %}#deep-dropdown-2">Deep Dropdown 2</a></li>
+                  <li><a href="{% url 'starter_page' %}#deep-dropdown-3">Deep Dropdown 3</a></li>
+                  <li><a href="{% url 'starter_page' %}#deep-dropdown-4">Deep Dropdown 4</a></li>
+                  <li><a href="{% url 'starter_page' %}#deep-dropdown-5">Deep Dropdown 5</a></li>
                 </ul>
               </li>
-              <li><a href="#">Dropdown 2</a></li>
-              <li><a href="#">Dropdown 3</a></li>
-              <li><a href="#">Dropdown 4</a></li>
+              <li><a href="{% url 'starter_page' %}#dropdown-2">Dropdown 2</a></li>
+              <li><a href="{% url 'starter_page' %}#dropdown-3">Dropdown 3</a></li>
+              <li><a href="{% url 'starter_page' %}#dropdown-4">Dropdown 4</a></li>
             </ul>
           </li>
-          <li><a href="#faq">FAQ</a></li>
+          <li><a href="{% url 'starter_page' %}#faq">FAQ</a></li>
         </ul>
         <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
       </nav>
 
-      <a class="btn-getstarted" href="index.html#booking">Book a box</a>
+      <a class="btn-getstarted" href="{% url 'starter_page' %}#booking">Book a box</a>
 
     </div>
   </header>
