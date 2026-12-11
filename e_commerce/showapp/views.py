@@ -9,6 +9,8 @@ from .models import *
 from .mpesa import stk_push
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Sum, Count, Q
+from .emails import send_customer_email
+
 
 def starter_page(request):
 
@@ -29,10 +31,40 @@ def starter_page(request):
             timeline=timeline,
             message=message
         )
-        BookingTracking.objects.create(
-            booking=booking,
-            status='AWAITING_PAYMENT'   
+            # Create booking tracking record
+        BookingTracking.objects.get_or_create(
+        booking=booking,
+        defaults={'status': 'AWAITING_PAYMENT'}
+    )
+
+        # Send booking confirmation email
+        send_customer_email(
+            subject='Booking Confirmation - Showcase',
+            message=f"""
+        Hello {booking.name},
+
+        Thank you for choosing Showcase!
+
+        Your booking has been received successfully.
+
+        BOOKING DETAILS
+        -------------------------
+        Booking Reference: #{booking.id}
+        Box Type: {booking.box_type}
+        Timeline: {booking.timeline}
+        Amount: KES {booking.price}
+
+        Your booking is currently awaiting payment.
+
+        Please proceed to complete your M-Pesa payment.
+
+        Thank you for choosing Showcase!
+
+        Showcase Team
+        """,
+            recipient=booking.email
         )
+        
 
         messages.success(
             request,
@@ -112,12 +144,14 @@ def payment_page(request, booking_id):
 
 
 @csrf_exempt
+@csrf_exempt
 def mpesa_callback(request):
 
     if request.method != 'POST':
-        return JsonResponse({
-            'error': 'POST method required'
-        }, status=405)
+        return JsonResponse(
+            {'error': 'POST method required'},
+            status=405
+        )
 
     try:
         data = json.loads(request.body)
@@ -133,6 +167,9 @@ def mpesa_callback(request):
                 checkout_request_id=checkout_id
             )
 
+            # Prevent duplicate notifications
+            was_pending = payment.status == 'PENDING'
+
             if result_code == 0:
 
                 metadata = callback.get(
@@ -145,11 +182,14 @@ def mpesa_callback(request):
                 }
 
                 payment.status = 'SUCCESS'
+
                 payment.mpesa_receipt_number = items.get(
                     'MpesaReceiptNumber'
                 )
 
                 payment.result_description = 'Payment successful'
+
+                # Confirm booking tracking
                 tracking, created = BookingTracking.objects.get_or_create(
                     booking=payment.booking,
                     defaults={'status': 'CONFIRMED'}
@@ -159,14 +199,66 @@ def mpesa_callback(request):
                     tracking.status = 'CONFIRMED'
                     tracking.save()
 
+                subject = 'Payment Successful - Showcase'
+
+                message = f"""
+Hello {payment.booking.name},
+
+Your M-Pesa payment has been received successfully!
+
+PAYMENT DETAILS
+-------------------------
+Booking Reference: #{payment.booking.id}
+Amount Paid: KES {payment.amount}
+M-Pesa Receipt: {payment.mpesa_receipt_number or 'Not available'}
+
+Your booking is now CONFIRMED.
+
+Thank you for choosing Showcase!
+
+Showcase Team
+"""
+
             else:
 
                 payment.status = 'FAILED'
+
                 payment.result_description = callback.get(
-                    'ResultDesc', 'Payment failed'
+                    'ResultDesc',
+                    'Payment failed'
                 )
 
+                subject = 'Payment Failed - Showcase'
+
+                message = f"""
+Hello {payment.booking.name},
+
+Unfortunately, your M-Pesa payment was unsuccessful.
+
+PAYMENT DETAILS
+-------------------------
+Booking Reference: #{payment.booking.id}
+Amount: KES {payment.amount}
+Reason: {payment.result_description}
+
+Please try making your payment again.
+
+If you need assistance, contact our support team.
+
+Showcase Team
+"""
+
             payment.save()
+
+            # Send notification only once after database commit
+            if was_pending:
+                transaction.on_commit(
+                    lambda: send_customer_email(
+                        subject=subject,
+                        message=message,
+                        recipient=payment.booking.email
+                    )
+                )
 
         return JsonResponse({
             'ResultCode': 0,
@@ -186,7 +278,6 @@ def mpesa_callback(request):
             'ResultCode': 1,
             'ResultDesc': 'Invalid callback data'
         }, status=400)
-
 
 def home(request):
     return render(request, 'index.html')
